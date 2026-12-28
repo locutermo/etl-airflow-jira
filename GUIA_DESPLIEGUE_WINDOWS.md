@@ -106,11 +106,14 @@ El estado debe reflejar: `Up (healthy)`.
 
 Para evitar problemas de codificacion o saltos de linea tipicos de PowerShell al usar pipes (`<`), se utiliza el metodo directo de copia dentro del contenedor:
 
-#### A. Copiar el archivo dump al interior del contenedor:
+#### A. Copiar el archivo dump al interior del contenedor (ejecute solo el que corresponda al archivo recibido):
 ```powershell
+# Si recibio el respaldo analitico (pruebas en laptop):
+docker cp jira_dw_analitico.dump gobti-jira-dw:/tmp/jira_dw.dump
+
+# Si recibio el respaldo completo (servidor de produccion):
 docker cp jira_dw_completo.dump gobti-jira-dw:/tmp/jira_dw.dump
 ```
-*(Si utiliza el volcado analitico ligero, ajuste el nombre a `jira_dw_analitico.dump`)*.
 
 #### B. Recrear la base de datos limpia:
 ```powershell
@@ -120,8 +123,9 @@ docker exec -i gobti-jira-dw psql -U dw_admin -d postgres -c "CREATE DATABASE ji
 ```
 
 #### C. Ejecutar la restauracion del volcado:
+*(Este proceso tarda algunos minutos mientras carga las tablas y reconstruye los indices).*
 ```powershell
-docker exec -i gobti-jira-dw pg_restore -U dw_admin -d jira_dw -v /tmp/jira_dw.dump
+docker exec -i gobti-jira-dw pg_restore -U dw_admin -d jira_dw -j 4 -v /tmp/jira_dw.dump
 ```
 
 #### D. Limpiar el archivo temporal del contenedor:
@@ -133,7 +137,7 @@ docker exec -i gobti-jira-dw rm /tmp/jira_dw.dump
 > ```powershell
 > docker exec -i gobti-jira-dw psql -U dw_admin -d jira_dw -c "SELECT count(*) AS total_tickets FROM fact_jira_issues_core;"
 > ```
-> Debe retornar el total de tickets sincronizados (mas de 1.1 millones de registros).
+> Debe retornar el total de tickets sincronizados (mas de 1.1 millones de registros). Una vez validado, puede eliminar el archivo `.dump` de la carpeta local del servidor o laptop para liberar espacio; los datos permanecen en el volumen `jira_dw_vol` de Docker.
 
 ---
 

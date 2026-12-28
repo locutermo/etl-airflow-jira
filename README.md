@@ -76,31 +76,39 @@ docker compose ps postgres-dw
 
 *Si no se cuenta con un respaldo y se quiere iniciar la extracción desde cero, omitir este paso y continuar en el paso 4.*
 
-Copiar el archivo `.dump` recibido en la raíz del proyecto (`airflow-gobierno/`) y ejecutar:
+1. Mover o copiar el archivo `.dump` descargado (`jira_dw_analitico.dump` o `jira_dw_completo.dump`) a la raíz del proyecto clonado.
+2. Copiar el archivo dentro del contenedor (ejecutar **solo el comando que corresponda al archivo recibido**):
 
 ```bash
-# 1. Copiar el respaldo dentro del contenedor (evita problemas de redirección binaria en PowerShell)
-docker cp jira_dw_completo.dump gobti-jira-dw:/tmp/jira_dw.dump
+# Si recibiste el respaldo analítico (pruebas en laptop):
+docker cp jira_dw_analitico.dump gobti-jira-dw:/tmp/jira_dw.dump
 
-# 2. Recrear la base limpia
+# Si recibiste el respaldo completo (servidor de producción):
+docker cp jira_dw_completo.dump gobti-jira-dw:/tmp/jira_dw.dump
+```
+
+3. Recrear la base limpia, restaurar en paralelo y borrar el archivo temporal dentro del contenedor:
+
+```bash
+# Recrear la base vacía
 docker exec -i gobti-jira-dw psql -U dw_admin -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'jira_dw';"
 docker exec -i gobti-jira-dw psql -U dw_admin -d postgres -c "DROP DATABASE IF EXISTS jira_dw;"
 docker exec -i gobti-jira-dw psql -U dw_admin -d postgres -c "CREATE DATABASE jira_dw OWNER dw_admin;"
 
-# 3. Restaurar el respaldo en paralelo
+# Restaurar el respaldo (tarda algunos minutos mientras carga tablas y reconstruye índices)
 docker exec -i gobti-jira-dw pg_restore -U dw_admin -d jira_dw -j 4 -v /tmp/jira_dw.dump
 
-# 4. Borrar el archivo temporal del contenedor
+# Borrar el archivo temporal del contenedor
 docker exec -i gobti-jira-dw rm /tmp/jira_dw.dump
 ```
 
-*(Si el archivo recibido es `jira_dw_analitico.dump`, reemplazar el nombre en el primer comando).*
-
-Comprobar que los tickets quedaron cargados:
+4. Comprobar que los tickets quedaron cargados:
 
 ```bash
 docker exec -i gobti-jira-dw psql -U dw_admin -d jira_dw -c "SELECT count(*) AS total_tickets FROM fact_jira_issues_core;"
 ```
+
+Una vez validado el conteo (más de 1.1 millones de tickets), ya se puede eliminar el archivo `.dump` de la carpeta local del equipo para liberar espacio; los datos quedan persistidos en el volumen `jira_dw_vol` de Docker.
 
 ### 4. Inicializar Airflow (solo la primera vez)
 
