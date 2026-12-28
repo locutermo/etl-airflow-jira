@@ -250,6 +250,8 @@ docker compose restart
 
 ### 9.2. Despliegue Inicial en una Nueva Estación o Servidor
 
+> **[GUIA DEDICADA WINDOWS SERVER]**: Para despliegues en servidores Windows Server (o estaciones Windows con Docker Desktop/WSL2) utilizando el respaldo pre-cargado de base de datos entregado por el equipo, consulte directamente la guia especializada: [GUIA_DESPLIEGUE_WINDOWS.md](GUIA_DESPLIEGUE_WINDOWS.md).
+
 Siga esta secuencia paso a paso para desplegar la plataforma desde cero en una nueva máquina (laptop o servidor Windows Server / Linux).
 
 #### Paso 1: Verificación de Requisitos Previos

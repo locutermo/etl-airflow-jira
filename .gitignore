@@ -17,3 +17,8 @@ airflow.db
 # Docker data local
 .docker/
 
+# Respaldos locales de base de datos
+*.dump
+*.backup
+
+
